@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd \"D:/cnb项目/Tauri-tools/image-exporter/src-tauri\" && cargo check 2>&1)",
+      "Bash(cd \"D:/cnb项目/Tauri-tools/image-exporter\" && npx vue-tsc --noEmit 2>&1)",
+      "WebSearch",
+      "Bash(cd \"D:\\\\cnb项目\\\\Tauri-tools\\\\image-exporter\" && npx vue-tsc --noEmit 2>&1 | head -20)",
+      "Bash(cd \"D:/cnb项目/Tauri-tools/image-exporter\" && rm -rf src-tauri/target/release/build/image-exporter-*)"
+    ]
+  }
+}
