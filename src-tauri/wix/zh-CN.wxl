@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization xmlns="http://schemas.microsoft.com/wix/2006/localization" Culture="zh-CN" Codepage="936">
+  <String Id="TauriLanguage">2052</String>
+  <String Id="TauriCodepage">936</String>
+  <String Id="LaunchApp">启动海报二维码</String>
+  <String Id="DowngradeErrorMessage">已安装更新版本的海报二维码。</String>
+  <String Id="PathEnvVarFeature">将海报二维码的安装目录添加到系统 PATH 环境变量，便于从任意位置启动。</String>
+  <String Id="InstallAppFeature">安装海报二维码。</String>
+</WixLocalization>

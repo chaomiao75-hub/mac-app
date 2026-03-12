@@ -4,15 +4,15 @@ version = "0.1.1"
 description = "海报二维码"
 authors = ["you"]
 edition = "2021"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+default-run = "image-exporter"
 
 [lib]
-# The `_lib` suffix may seem redundant but it is necessary
-# to make the lib name unique and wouldn't conflict with the bin name.
-# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "image_exporter_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "image-exporter"
+path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -27,6 +27,5 @@ rayon = "1.11.0"
 encoding_rs = "0.8.35"
 zip = { version = "2.4.2", default-features = false, features = ["deflate"] }
 
-# Dev 模式下也对依赖库开启优化，否则 image/png 编码极慢（10-50x 差距）
 [profile.dev.package."*"]
 opt-level = 2

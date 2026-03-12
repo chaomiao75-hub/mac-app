@@ -16,7 +16,7 @@ use zip::ZipArchive;
 
 const CANVAS_WIDTH: u32 = 2953;
 const CANVAS_HEIGHT: u32 = 2953;
-const PADDING_Y_RATIO: f32 = 0.14;
+const PADDING_Y_RATIO: f32 = 0.06;
 const ICON_RATIO: f32 = 0.2;
 const QUIET_ZONE_MODULES: u32 = 4;
 const BATCH_SIZE: usize = 1000;
@@ -311,7 +311,11 @@ fn process_batch(
     });
 }
 
-fn render_qr_to_file(url: &str, file_path: &Path, render_config: &RenderConfig) -> Result<(), String> {
+fn render_qr_to_file(
+    url: &str,
+    file_path: &Path,
+    render_config: &RenderConfig,
+) -> Result<(), String> {
     CANVAS_BUF.with(|cell| -> Result<(), String> {
         let mut slot = cell.borrow_mut();
         let canvas = slot.get_or_insert_with(|| {
@@ -432,7 +436,9 @@ where
 
     loop {
         line.clear();
-        let bytes_read = reader.read_until(b'\n', &mut line).map_err(|e| e.to_string())?;
+        let bytes_read = reader
+            .read_until(b'\n', &mut line)
+            .map_err(|e| e.to_string())?;
         if bytes_read == 0 {
             break;
         }

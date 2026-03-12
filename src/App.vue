@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -116,7 +116,7 @@ const stageMeta = computed(() => {
     return {
       label: "Live",
       title: "导出进行中",
-      detail: "导出逻辑保持原样，当前仅在同步展示实时进度与状态。",
+      detail: "导出过程中请勿关闭程序或电脑，队列会按当前顺序持续刷新。",
       tone: "info",
     };
   }
@@ -202,8 +202,22 @@ const workspacePill = computed(() => {
 });
 
 const appWindow = getCurrentWindow();
+void workspacePill.value;
 
 let cachedIconBytes: number[] | null = null;
+let unlistenResize: UnlistenFn | null = null;
+
+const waitForFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+const preloadToolbarIcon = async () => {
+  try {
+    const img = new Image();
+    img.src = iconUrl;
+    await img.decode();
+  } catch (error) {
+    console.error("Failed to preload toolbar icon", error);
+  }
+};
 
 const getIconBytes = async (): Promise<number[]> => {
   if (cachedIconBytes) return cachedIconBytes;
@@ -443,9 +457,21 @@ const statusToText = (status: FileStatus) => {
 
 onMounted(async () => {
   await syncWindowState();
-  appWindow.onResized(async () => {
-    await syncWindowState();
+  unlistenResize = await appWindow.onResized(() => {
+    void syncWindowState();
   });
+  await preloadToolbarIcon();
+  await nextTick();
+  await waitForFrame();
+  await waitForFrame();
+  await appWindow.show();
+});
+
+onBeforeUnmount(() => {
+  if (unlistenResize) {
+    unlistenResize();
+    unlistenResize = null;
+  }
 });
 </script>
 
@@ -462,9 +488,6 @@ onMounted(async () => {
           <img :src="iconUrl" alt="logo" data-tauri-drag-region>
         </div>
 
-        <div class="toolbar-pill" :title="workspacePill" data-tauri-drag-region>
-          {{ workspacePill }}
-        </div>
 
         <div class="window-controls">
           <button
@@ -568,18 +591,9 @@ onMounted(async () => {
               </template>
             </article>
           </div>
-
-          <div v-if="isExporting" class="notice-banner">
-            <div class="notice-mark">!</div>
-            <div>
-              <strong>导出过程中请勿关闭程序或电脑</strong>
-              <p>强制退出可能导致部分图片缺失，建议等待当前任务全部结束。</p>
-            </div>
-          </div>
-
           <div class="status-strip">
             <span class="status-strip-title">{{ stageMeta.title }}</span>
-            <span class="status-strip-copy">{{ stageMeta.detail }}</span>
+            <span class="status-strip-copy" :class="`chip-${stageMeta.tone}`">{{ stageMeta.detail }}</span>
           </div>
         </section>
 
@@ -697,12 +711,19 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+:global(html),
+:global(body),
+:global(#app) {
+  width: 100%;
+  height: 100%;
+  background: #edf4ff;
+}
+
 :global(body) {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
   overflow: hidden;
-  background: transparent;
 }
 
 :global(*) {
@@ -713,10 +734,8 @@ onMounted(async () => {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   width: 100vw;
   height: 100vh;
-  padding: 14px;
   border: 1px solid rgba(255, 255, 255, 0.84);
   /* border-radius: 28px; */
   background:
@@ -857,11 +876,11 @@ onMounted(async () => {
 .toolbar {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   gap: 14px;
+  padding: 14px;
   align-items: center;
-  min-height: 42px;
+  justify-content: space-between;
 }
 
 .traffic-lights img {
@@ -870,7 +889,6 @@ onMounted(async () => {
   border-radius: 10px;
 }
 
-.toolbar-pill,
 .toolbar-button,
 .badge,
 .footer-chip {
@@ -879,16 +897,6 @@ onMounted(async () => {
   background: rgba(255, 255, 255, 0.64);
 }
 
-.toolbar-pill {
-  min-width: 0;
-  padding: 10px 16px;
-  color: rgba(22, 35, 59, 0.72);
-  font-size: 13px;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .toolbar-button {
   padding: 10px 16px;
@@ -931,6 +939,7 @@ onMounted(async () => {
   display: flex;
   grid-template-columns: minmax(0, 1.12fr) minmax(360px, 0.92fr);
   gap: 18px;
+  padding:0 14px 14px 14px;
   min-height: 0;
   flex: 1;
 }
@@ -1421,54 +1430,4 @@ onMounted(async () => {
   }
 }
 
-@media (max-width: 1120px) {
-  .app-window {
-    width: calc(100vw - 10px);
-    height: calc(100vh - 10px);
-    margin: 5px;
-    min-height: calc(100vh - 10px);
-    padding: 16px;
-  }
-
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-
-  .queue-list {
-    max-height: 420px;
-  }
-}
-
-@media (max-width: 820px) {
-  .toolbar {
-    grid-template-columns: 1fr;
-  }
-
-  .traffic-lights {
-    justify-content: flex-start;
-    padding: 0;
-  }
-
-  .stats-grid,
-  .insight-grid,
-  .queue-meta,
-  .queue-item,
-  .queue-footer {
-    grid-template-columns: 1fr;
-  }
-
-  .drop-card {
-    grid-template-columns: 1fr;
-  }
-
-  .queue-footer {
-    justify-content: stretch;
-    align-items: stretch;
-  }
-
-  .footer-chip {
-    max-width: none;
-    text-align: center;
-  }
-}
 </style>
