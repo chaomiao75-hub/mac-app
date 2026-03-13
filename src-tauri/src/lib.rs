@@ -16,9 +16,8 @@ use zip::ZipArchive;
 
 const CANVAS_WIDTH: u32 = 2953;
 const CANVAS_HEIGHT: u32 = 2953;
-const PADDING_Y_RATIO: f32 = 0.06;
 const ICON_RATIO: f32 = 0.2;
-const QUIET_ZONE_MODULES: u32 = 4;
+const QUIET_ZONE_MODULES: u32 = 0;
 const BATCH_SIZE: usize = 1000;
 const MAX_EXPORT_THREADS: usize = 8;
 
@@ -71,8 +70,8 @@ struct RenderConfig {
 
 impl RenderConfig {
     fn from_icon(icon_bytes: Option<Vec<u8>>) -> Result<Self, String> {
-        let padding_y = (CANVAS_HEIGHT as f32 * PADDING_Y_RATIO).round() as u32;
-        let qr_size = CANVAS_HEIGHT - padding_y * 2;
+        let padding_y = 0;
+        let qr_size = CANVAS_HEIGHT;
         let padding_x = (CANVAS_WIDTH - qr_size) / 2;
 
         let icon_image = match icon_bytes {
