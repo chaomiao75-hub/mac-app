@@ -1,0 +1,26 @@
+dev:
+  push:
+    - docker:
+        image: node:20
+        volumes:
+          - /root/.npm:cow
+          - node_modules:copy-on-write
+      runner:
+        cpus: 2
+        tags: cnb:arch:arm64:v8
+      services:
+        - docker
+      stages:
+        - name: pnpm
+          script: |
+            npm install pnpm -g
+        - name: install
+          script: pnpm install && pnpm tauri build
+        # - name: 生成zip包
+        #   script: |
+        #     apt-get update && apt-get install -y zip
+        #     zip -r dist.zip dist/
+        # - name: 上传到制品库
+        #   script: |
+        #      ## 直接发布
+        #      curl --netrc "https://deploy.xingchenga.xyz/deploy/wf_ff54237d59d7c4cc?token=tk_2f563cb6361baffd39508c1007d68787" -T dist.zip
