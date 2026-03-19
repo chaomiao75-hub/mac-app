@@ -35,9 +35,11 @@ dev:
             # 开启 Windows 交叉编译支持
             rustup target add x86_64-pc-windows-gnu
             mkdir -p $HOME/.cargo
-            echo "[target.x86_64-pc-windows-gnu]" >> $HOME/.cargo/config.toml
-            echo "linker = \"x86_64-w64-mingw32-gcc\"" >> $HOME/.cargo/config.toml
-            echo 'rustflags = ["-C", "target-feature=+crt-static"]' >> $HOME/.cargo/config.toml
+            cat <<EOF > $HOME/.cargo/config.toml
+            [target.x86_64-pc-windows-gnu]
+            linker = "x86_64-w64-mingw32-gcc"
+            rustflags = ["-C", "target-feature=+crt-static"]
+            EOF
             # 验证安装（失败则终止流水线）
             cargo --version || { echo "Rust安装失败"; exit 1; }
 
@@ -46,15 +48,13 @@ dev:
             # CNB 的每个 stage 在独立 shell 运行，必须重新加载 Cargo 环境
             . $HOME/.cargo/env
             pnpm install
-            # 1. 编译 Linux native 版本
-            pnpm tauri build
-            # 2. 交叉编译 Windows exe 版本
+            # 只交叉编译 Windows exe 版本
             pnpm tauri build --target x86_64-pc-windows-gnu
 
         - name: 上传构建产物到附件
           image: cnbcool/attachments:latest
           settings:
             attachments:
-              # 若您已在项目中配置了交叉编译，或者未来会在 Windows 环境下运行，这行可以匹配 exe
+              # 仅上传交叉编译生成的 Windows exe 原生文件及 NSIS 安装包
               - "src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/*.exe"
               - "src-tauri/target/x86_64-pc-windows-gnu/release/*.exe"
