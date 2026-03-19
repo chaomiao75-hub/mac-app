@@ -50,3 +50,28 @@ dev:
               # 若您已在项目中配置了交叉编译，或者未来会在 Windows 环境下运行，这行可以匹配 exe
               - "src-tauri/target/release/bundle/nsis/*.exe"
               - "src-tauri/target/release/*.exe"
+
+    - runner:
+        tags: cnb:arch:amd64,cnb:os:windows
+      stages:
+        - name: Setup Tools (Node.js & Rust MSVC)
+          script: |
+            npm install pnpm -g
+            # 安装原生的 Rust 与 Cargo，以支持 MSVC 编译
+            Invoke-WebRequest -Uri "https://win.rustup.rs/x86_64" -OutFile "$env:TEMP\rustup-init.exe"
+            & "$env:TEMP\rustup-init.exe" -y --default-toolchain stable --profile default
+            # 确认安装就绪
+            $env:Path += ";$env:USERPROFILE\.cargo\bin"
+            cargo --version
+        - name: Build Windows Tauri App
+          script: |
+            # PowerShell 在每个 stage 为独立进程，需重置一次环境变量
+            $env:Path += ";$env:USERPROFILE\.cargo\bin"
+            pnpm install
+            pnpm tauri build
+        - name: Upload Windows MSI/EXE artifacts
+          image: cnbcool/attachments:latest
+          settings:
+            attachments:
+              - "src-tauri/target/release/bundle/nsis/*.exe"
+              - "src-tauri/target/release/bundle/msi/*.msi"
