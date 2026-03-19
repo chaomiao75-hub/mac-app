@@ -37,6 +37,7 @@ dev:
             mkdir -p $HOME/.cargo
             echo "[target.x86_64-pc-windows-gnu]" >> $HOME/.cargo/config.toml
             echo "linker = \"x86_64-w64-mingw32-gcc\"" >> $HOME/.cargo/config.toml
+            echo 'rustflags = ["-C", "target-feature=+crt-static"]' >> $HOME/.cargo/config.toml
             # 验证安装（失败则终止流水线）
             cargo --version || { echo "Rust安装失败"; exit 1; }
 
