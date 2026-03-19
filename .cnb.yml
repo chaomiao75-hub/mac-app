@@ -54,9 +54,6 @@ dev:
           image: cnbcool/attachments:latest
           settings:
             attachments:
-              # 注意：当前流水线是 Linux arm64 环境，默认打包会生成 AppImage 或 deb
-              - "src-tauri/target/release/bundle/appimage/*.AppImage"
-              - "src-tauri/target/release/bundle/deb/*.deb"
               # 若您已在项目中配置了交叉编译，或者未来会在 Windows 环境下运行，这行可以匹配 exe
               - "src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/*.exe"
               - "src-tauri/target/x86_64-pc-windows-gnu/release/*.exe"
